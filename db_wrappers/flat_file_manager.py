@@ -17,7 +17,7 @@ class FlatFileManager:
         """
         self.storage_dir = storage_dir
         self._ensure_storage_exists()
-        self.conversations_index = {} # Key: conversation_id => Value: Filepath
+        self.conversations_index = {} # Key: conversation_id => Value: {"thread1": filepath, "thread2": filepath}
         self._init_index()
 
     def _ensure_storage_exists(self) -> None:
@@ -58,7 +58,7 @@ class FlatFileManager:
         with open(index_file, "w") as f:
             json.dump(self.conversations_index, f, indent=4)
 
-    def get_conversation(self, conversation_id: str) -> List[any]:
+    def get_conversation(self, conversation_id: str, thread_name: str) -> List[any]:
         """
         --- TODO 4: Retrieve a user's conversation ---
         1 - Find the filepath in the conversations index
@@ -68,9 +68,14 @@ class FlatFileManager:
             - If the file does not exist it should return an empty list `[]` without raising an error.
             Hint: Use a try-except block to handle error case.
         """
-        pass # fixme!
 
-    def save_conversation(self, conversation_id: str, relative_filepath: str, messages: List[any]) -> None:
+        try:
+            with open(os.path.join(self.storage_dir, self.conversations_index[conversation_id][thread_name]), "r") as f:
+                return json.load(f)
+        except:
+            return []
+
+    def save_conversation(self, conversation_id: str, thread_name: str, relative_filepath: str, messages: List[any]) -> None:
         """
         --- TODO 5: Save a user's conversation ---
         1 - Add the conversation ID and filepath to self.conversation_index
@@ -81,7 +86,23 @@ class FlatFileManager:
             - Use JSON formatting to make the file human-readable (e.g., indentation).
             Hint: Use `json.dump()` with the `indent` parameter.
         """
-        pass # fixme!
+
+        if conversation_id not in self.conversations_index:
+            self.conversations_index[conversation_id] = {}
+
+        self.conversations_index[conversation_id][thread_name] = relative_filepath
+        with open(os.path.join(self.storage_dir, relative_filepath), "w") as f:
+            json.dump(messages, f, indent=4)
+
+        index_file = os.path.join(self.storage_dir, "conversations.json")
+        with open(index_file, "w") as f:
+            json.dump(self.conversations_index, f, indent=4)
+
+    def get_threads(self, conversation_index: str):
+        try:
+            return self.conversations_index[conversation_index]
+        except:
+            return {}
 
     def run_tests(self):
         print("Testing FlatFileManager._ensure_storage_exists()")
@@ -94,8 +115,9 @@ class FlatFileManager:
         messages = [{"role": "user", "content": "hello world"}]
         conversation_id = "test_user"
         relative_filepath = "test_user.json"
+        thread_name = "test_thread"
 
-        self.save_conversation(conversation_id, relative_filepath, messages)
+        self.save_conversation(conversation_id, thread_name, relative_filepath, messages)
         filepath = os.path.join(manager.storage_dir, relative_filepath)
         if not os.path.exists(filepath):
             print("Failed to save conversation!")
@@ -103,7 +125,7 @@ class FlatFileManager:
         print("Successfully saved conversation!")
 
         print("Testing FlatFileManager.get_conversation()")
-        read_messages = self.get_conversation(conversation_id)
+        read_messages = self.get_conversation(conversation_id, thread_name)
         if not read_messages:
             print("Failed to get conversation!")
             return

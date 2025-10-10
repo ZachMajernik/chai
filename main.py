@@ -1,5 +1,6 @@
 import time
 import os
+import re
 from db_wrappers.flat_file_manager import FlatFileManager
 
 def main():
@@ -11,10 +12,10 @@ def main():
     user_id = input("Please enter your user ID to begin: ")
 
     # --- TODO 1: Instantiate the Database Wrapper ---
-    # Create an instance of the FlatFileManager, passing the user_id to it.
+    # Create an instance of the FlatFileManager
     # This object will handle all our file reading and writing.
     # Specify the storage directory as "data"
-    db_manager = None # fixme!
+    db_manager = FlatFileManager("data")
 
     # --- TODO 6 (do this last): Create a way for a user_id to have multiple conversation threads
     # Requirements:
@@ -24,22 +25,51 @@ def main():
     #   Hint: This is not a "clean" addition, you may need to restructure how data is stored and indexed
     #         There are many ways to do this. Devise a plan and implement your own solution.
 
-    conversation_id = f"{user_id}_conversation"
-    run_chat(db_manager, conversation_id)
+    thread_name = get_thread(db_manager.get_threads(user_id))
 
-def run_chat(db_manager: FlatFileManager, conversation_id: str) -> None:
+    run_chat(db_manager, user_id, thread_name)
+
+def get_thread(user_threads):
+    if not user_threads:
+        print("You have no threads yet. What would you like to name this conversation? (no spaces or special characters allowed)\n" +
+                     "Type 'exit' to quit")
+        return get_thread_input()
+
+    thread_names = []
+    for thread in user_threads:
+        thread_names.append(thread)
+
+    print("enter the name of the thread you would like to chat in or enter the name of a new thread you would like to create (no spaces or special characters allowed)\n" +
+        f"Current threads: {thread_names} or type 'exit' to quit\n")
+    return get_thread_input()
+        
+def get_thread_input():
+    while True:
+        user_input = input().lower()
+
+        if user_input.lower() == 'exit':
+            print("Goodbye!")
+            break
+
+        if re.search(r"[^a-zA-Z0-9]", user_input) or not user_input.strip():
+            print("Name cannot contain anything other than letters and numbers")
+            continue
+        else:
+            return user_input
+
+def run_chat(db_manager: FlatFileManager, conversation_id: str, thread_name: str) -> None:
     # --- TODO 2: Check if conversation already exists, printout conversation if so ---
     #   - Add a timer that times how long it took to use get_conversation and print the results after
-    start_time = None # fixme!
-    messages = None # fixme!
-    end_time = None # fixme!
-    duration = None # fixme!
+    start_time = time.perf_counter()
+    messages = db_manager.get_conversation(conversation_id, thread_name)
+    end_time = time.perf_counter()
+    duration = end_time-start_time
     if messages:
         for message in messages:
             print(message)
         print(f"Load time: {duration:.4f} seconds")
 
-    print(f"Conversation: '{conversation_id}'. Type 'exit' to quit.")
+    print(f"User: '{conversation_id}, Thread: '{thread_name}'. Type 'exit' to quit.")
 
     while True:
         user_input = input("> ")
@@ -50,34 +80,34 @@ def run_chat(db_manager: FlatFileManager, conversation_id: str) -> None:
         # --- TODO 3: Start the performance timer ---
         # Record the start time before performing the database operations.
         # Use time.perf_counter() for high precision.
-        start_time = None # fixme!
+        start_time = time.perf_counter()
 
         # --- TODO 4: Implement the Read-Append-Write Cycle ---
         # 1. Get the entire conversation history from the file.
         if not messages:
-            messages = None # fixme!
+            messages = db_manager.get_conversation(conversation_id, thread_name)
 
         # 2. Append the new user message to the list of messages using messages.append()
         #    Each message should be a dictionary, e.g., {"role": "user", "content": user_input}
-        messages.append() # fixme!
+        messages.append({"role": "user", "content": user_input})
 
         # 3. Create a mock AI response and append it to the list.
         #    The AI response should also be a dictionary using format: {"role": "assistant", "content": ai_response}
         ai_response = "This is a mock response from the AI."
-        messages.append() # fixme!
+        messages.append({"role": "assistant", "content": ai_response})
 
         # 4. Save the *entire*, updated list of messages back to the file.
         #    Call your db_manager's save method.
-        relative_filepath = f"{conversation_id}.json"
+        relative_filepath = f"{conversation_id}_{thread_name}.json"
         # fixme! use db manager save method here
-
+        db_manager.save_conversation(conversation_id, thread_name, relative_filepath, messages)
         # ----------------------------------------------------
 
         # --- TODO 5: Stop the timer and calculate duration ---
         # Record the end time and calculate the difference to see how long the
         # entire read-append-write cycle took.
-        end_time = None # fixme!
-        duration = None # fixme!
+        end_time = time.perf_counter()
+        duration = end_time-start_time
         # ---------------------------------------------------
 
         print(f"AI: {ai_response}")
