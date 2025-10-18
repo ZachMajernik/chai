@@ -6,8 +6,6 @@ from pymongo.collection import Collection
 
 user = "zmajernik"
 password = "zach1122"
-connection_string = f"mongodb+srv://{user}:{password}@m0.kbkbnr9.mongodb.net/?retryWrites=true&w=majority&appName=M0"
-
 
 class MongoDBManager:
     """
@@ -15,7 +13,7 @@ class MongoDBManager:
     Each conversation is stored as a single document with an array of messages.
     """
 
-    def __init__(self, connection_string: str = connection_string, database_name: str = "chai_db"):
+    def __init__(self, connection_string: str = f"mongodb+srv://{user}:{password}@m0.kbkbnr9.mongodb.net/?retryWrites=true&w=majority&appName=M0", database_name: str = "chai_db"):
         """
         Initializes the MongoDBManager.
 

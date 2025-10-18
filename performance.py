@@ -4,8 +4,9 @@ import string
 from db_wrappers.flat_file_manager import FlatFileManager
 from db_wrappers.mongodb_manager import MongoDBManager
 
-PASSWORD = ""
-CONNECTION_STRING = f""
+user = "zmajernik"
+password = "zach1122"
+CONNECTION_STRING = f"mongodb+srv://{user}:{password}@m0.kbkbnr9.mongodb.net/?retryWrites=true&w=majority&appName=M0"
 
 def random_string(length=20):
     """Generate a random string for test data."""

@@ -21,7 +21,7 @@ def main():
     # For Windows PowerShell: $env:MONGO_KEY = "password_here"
     # For Mac/Linux: export MONGO_KEY="password_here"
     user = "zmajernik"
-    password = os.getenv("zach1122")
+    password = "zach1122"
     #Edit the url to use the url it gives you - remember to enter username and password as is done below
     connection_string = f"mongodb+srv://{user}:{password}@m0.kbkbnr9.mongodb.net/?retryWrites=true&w=majority&appName=M0"
 
@@ -43,7 +43,7 @@ def main():
     #    - Prompt for a new thread name (already done for you, skip to next)
     #    - Store the new thread_name
 
-    threads = None  # fixme!
+    threads = db_manager.list_user_threads(user_id)
 
     for i, thread_name in enumerate(threads):
         print(f"{i}. {thread_name}")
@@ -67,6 +67,7 @@ def main():
         # Store new thread name
         # fixme!
         # db_manager.save_conversation
+        db_manager.save_conversation(user_id, thread_name, [])
     else:
         thread_name = threads[choice]
 
@@ -83,9 +84,9 @@ def run_chat(db_manager: MongoDBManager, user_id: str, thread_name: str) -> None
     # --- TODO 3: Load and display existing conversation ---
     # Time how long it takes to load the conversation
     start_time = time.perf_counter()
-    messages = None  # fixme! Use get_conversation
-    end_time = None # fixme!
-    duration = None # fixme!
+    messages = db_manager.get_conversation(user_id, thread_name)
+    end_time = time.perf_counter()
+    duration = end_time - start_time
 
     if messages:
         print(f"\n--- Conversation History ({len(messages)} messages) ---")
@@ -113,12 +114,13 @@ def run_chat(db_manager: MongoDBManager, user_id: str, thread_name: str) -> None
         # Note: We're calling append_message() TWICE (once for user, once for AI)
         # This is different from Lab 1 where we did one big write!
 
-        start_time = None  # fixme!
+        start_time = time.perf_counter()
 
         # Append user message
         user_message = {"role": "user", "content": user_input}
         # fixme! Use append_message
         # db_manager.
+        db_manager.append_message(user_id, thread_name, user_message)
 
         # Create and append AI response
         ai_response = "This is a mock response from the AI."
@@ -126,8 +128,8 @@ def run_chat(db_manager: MongoDBManager, user_id: str, thread_name: str) -> None
         # fixme! Use append_message
         #db_manager.
 
-        end_time = None  # fixme!
-        duration = None  # fixme!
+        end_time = time.perf_counter()
+        duration = end_time - start_time
 
         print(f"AI: {ai_response}")
         print(f"(Operation took {duration:.4f} seconds)")
